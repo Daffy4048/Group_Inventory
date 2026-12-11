@@ -57,6 +57,12 @@ Tools
   - each tool's location (where to find it)
 ```
 
+### Big-ticket vs. capital equipment
+
+These are two separate labels that overlap, like a Venn diagram. An item can be big-ticket, capital equipment, both, or neither.
+
+- **Example:** an expensive oscilloscope that moves between setups is big-ticket. It is *not* capital equipment, because several setups use it.
+
 ## Inventory data
 
 What is tracked for each item: _TBD_. The goals imply at least:
@@ -91,7 +97,7 @@ _TBD_
 ## Open questions
 
 - **Order sheet:** the designer will provide a link when it becomes relevant.
-- **"Big-ticket" definition:** to be decided later. Is it the same as "capital equipment"?## Status
+- **"Big-ticket" definition:** to be decided later.## Status
 
 Design only. None of the goals above has been built yet.
 
