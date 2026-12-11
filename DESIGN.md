@@ -14,7 +14,7 @@ An inventory management site for the Eichenfield lab, QP3.
 4. **Vendor links:** every part number links directly to the part's page on the vendor's site, when such a page exists.
 5. **"Order again?" button:** reorders a part using the existing Claude ordering job.
 6. **"3D print?" button:** sends a part to a 3D print job. That job hasn't been designed yet.
-7. **Approval reminders to Matt:** at 9:00 PM, Matt is automatically sent Slack messages about items waiting for approval. This uses a mix of Claude and a Slack bot.
+7. **Approval reminders to Matt:** at 9:00 PM, Matt is automatically sent Slack messages about items waiting for approval. Messages go out only when something is actually waiting. The order sheet shows what is waiting. This uses a mix of Claude and a Slack bot.
 
 ## Users
 
@@ -64,8 +64,6 @@ _TBD_
 
 - **Order sheet:** the designer will provide a link when it becomes relevant.
 - **"Big-ticket" definition:** to be decided later.
-- **Approval reminders:** does the message go out every day, or only when something is waiting? What exactly is waiting for approval: orders placed through "Order again?", 3D print requests, or something else?
-
 ## Status
 
 Design only. None of the goals above has been built yet.
