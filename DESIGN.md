@@ -37,10 +37,14 @@ The site has a tab bar across the top.
 
 ```
 Person
-├── Test bed(s)
-│   └── Individual parts of each test bed
+├── Test bed(s) they own
 ├── Items that are theirs but aren't capital equipment
 └── Capital equipment
+
+Test bed (treated almost like its own person)
+├── Owner(s): one person, or shared by several
+└── Parts that belong only to this test bed
+      - can never move to general-use inventory (funding rules)
 
 General-use parts (not assigned to a person)
   e.g. fibers, BNC cables
@@ -84,7 +88,8 @@ _TBD_
 ## Open questions
 
 - **Order sheet:** the designer will provide a link when it becomes relevant.
-- **"Big-ticket" definition:** to be decided later.
+- **"Big-ticket" definition:** to be decided later. Is it the same as "capital equipment"?
+- **Exact counts:** which general-use parts are counted exactly? Is that decided per part or by category?
 ## Status
 
 Design only. None of the goals above has been built yet.
