@@ -15,6 +15,7 @@ An inventory management site for the Eichenfield lab, QP3.
 5. **"Order again?" button:** reorders a part using the existing Claude ordering job.
 6. **"3D print?" button:** sends a part to a 3D print job. That job hasn't been designed yet.
 7. **Approval reminders to Matt:** at 9:00 PM, Matt is automatically sent Slack messages about items waiting for approval. Messages go out only when something is actually waiting. The order sheet shows what is waiting. This uses a mix of Claude and a Slack bot.
+8. **Barcode check-in:** for parts that can carry a barcode, scan the part and then scan the barcode of the drawer it's going into. The part's location updates, keeping the inventory current.
 
 ## Users
 
@@ -32,6 +33,23 @@ The site has a tab bar across the top.
 | Filler 2 | Placeholder; purpose _TBD_ |
 | Filler 3 | Placeholder; purpose _TBD_ |
 
+## Inventory structure
+
+```
+Person
+├── Test bed(s)
+│   └── Individual parts of each test bed
+├── Items that are theirs but aren't capital equipment
+└── Capital equipment
+
+General-use parts (not assigned to a person)
+  e.g. fibers, BNC cables
+  - some tracked by exact count, some not
+
+Tools
+  - each tool's location (where to find it)
+```
+
 ## Inventory data
 
 What is tracked for each item: _TBD_. The goals imply at least:
@@ -40,6 +58,9 @@ What is tracked for each item: _TBD_. The goals imply at least:
 - category
 - a vendor link, when available
 - who is responsible, for big-ticket items
+- owner and test bed, for items under a person
+- count, for general-use parts that are counted exactly
+- location (drawer), for tools and for barcoded parts
 
 ## Look and feel
 
