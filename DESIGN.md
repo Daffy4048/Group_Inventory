@@ -9,7 +9,7 @@ An inventory management site for the Eichenfield lab, QP3.
 ## Goals
 
 1. **Auto-populated inventory:** the inventory fills in automatically from the lab's order sheet.
-2. **Big-ticket item responsibility:** the site tracks which big-ticket items each person is responsible for, shown on the Members tab. What counts as "big-ticket" will be decided later.
+2. **Big-ticket item responsibility:** the site tracks which big-ticket items each person is responsible for, shown on the Members tab. "Big-ticket" means expensive; the tentative cutoff is over $1,000.
 3. **Search and filter:** the inventory is easy to search and to filter, for example by vendor or category.
 4. **Vendor links:** every part number links directly to the part's page on the vendor's site, when such a page exists.
 5. **"Order again?" button:** reorders a part using the existing Claude ordering job.
@@ -59,6 +59,8 @@ Tools
 
 ### Big-ticket vs. capital equipment
 
+- **Big-ticket:** mainly means expensive. The tentative cutoff is anything over $1,000.
+
 These are two separate labels that overlap, like a Venn diagram. An item can be big-ticket, capital equipment, both, or neither.
 
 - **Example:** an expensive oscilloscope that moves between setups is big-ticket. It is *not* capital equipment, because several setups use it.
@@ -97,7 +99,7 @@ _TBD_
 ## Open questions
 
 - **Order sheet:** the designer will provide a link when it becomes relevant.
-- **"Big-ticket" definition:** to be decided later.## Status
+- **"Big-ticket" cutoff:** over $1,000 is tentative. Confirm the final number.## Status
 
 Design only. None of the goals above has been built yet.
 
