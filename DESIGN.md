@@ -49,6 +49,9 @@ Test bed (treated almost like its own person)
 General-use parts (not assigned to a person)
   e.g. fibers, BNC cables
   - some tracked by exact count, some not
+  - counting is set mainly by category, with per-part overrides
+  - commonly used items are the ones counted; the lab decides which,
+    not the coder
 
 Tools
   - each tool's location (where to find it)
@@ -88,9 +91,7 @@ _TBD_
 ## Open questions
 
 - **Order sheet:** the designer will provide a link when it becomes relevant.
-- **"Big-ticket" definition:** to be decided later. Is it the same as "capital equipment"?
-- **Exact counts:** which general-use parts are counted exactly? Is that decided per part or by category?
-## Status
+- **"Big-ticket" definition:** to be decided later. Is it the same as "capital equipment"?## Status
 
 Design only. None of the goals above has been built yet.
 
