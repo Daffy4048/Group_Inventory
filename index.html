@@ -67,6 +67,92 @@
       font-size: 1.75rem;
       margin: 0 0 1rem;
     }
+    h3 {
+      font-size: 1.15rem;
+      margin: 2rem 0 0.5rem;
+    }
+
+    /* Search and filter controls */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: end;
+      margin: 1.5rem 0 1rem;
+    }
+    .controls label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      font-size: 0.85rem;
+      color: #5a6372;
+    }
+    .controls input,
+    .controls select {
+      font: inherit;
+      font-size: 0.95rem;
+      padding: 0.45rem 0.6rem;
+      border: 1px solid #c9ced6;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1d2330;
+    }
+    .controls input[type="search"] {
+      min-width: 16rem;
+    }
+    .controls input:focus-visible,
+    .controls select:focus-visible {
+      outline: 2px solid #2f6fed;
+      outline-offset: 1px;
+    }
+    .count {
+      font-size: 0.9rem;
+      color: #5a6372;
+      margin: 0 0 0.5rem;
+    }
+
+    /* Item tables */
+    .table-wrap {
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #dde1e7;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.75rem;
+      border-bottom: 1px solid #eceff3;
+      vertical-align: top;
+    }
+    th {
+      background: #f9fafb;
+      font-weight: 600;
+      color: #5a6372;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+    td.num {
+      text-align: right;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    th.num {
+      text-align: right;
+    }
+    td a {
+      color: #2f6fed;
+    }
+    .empty {
+      padding: 1.5rem;
+      color: #5a6372;
+    }
   </style>
 </head>
 <body>
@@ -83,11 +169,42 @@
   <main>
     <section role="tabpanel" id="panel-general" aria-labelledby="tab-general">
       <h1>QP3 Inventory</h1>
+
+      <div class="controls">
+        <label>Search
+          <input type="search" id="search" placeholder="Description, part number, vendor…">
+        </label>
+        <label>Vendor
+          <select id="filter-vendor"><option value="">All vendors</option></select>
+        </label>
+        <label>Project
+          <select id="filter-project"><option value="">All projects</option></select>
+        </label>
+      </div>
+      <p class="count" id="inventory-count"></p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th>Part number</th>
+              <th>Vendor</th>
+              <th>Project</th>
+              <th>Requested by</th>
+              <th class="num">Qty</th>
+              <th class="num">Price (ea.)</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+          <tbody id="inventory-body"></tbody>
+        </table>
+      </div>
     </section>
 
     <section role="tabpanel" id="panel-members" aria-labelledby="tab-members" hidden>
       <h2>Members</h2>
-      <p>Coming soon.</p>
+      <p>Big-ticket items (over $1,000 each) by the person who requested them.</p>
+      <div id="members-list"></div>
     </section>
 
     <section role="tabpanel" id="panel-filler1" aria-labelledby="tab-filler1" hidden>
@@ -136,6 +253,214 @@
     // Open the tab named in the URL hash (e.g. index.html#members)
     const initial = document.getElementById('tab-' + location.hash.slice(1));
     if (initial && tabs.includes(initial)) selectTab(initial);
+
+    // ---------- Inventory (from inventory.csv, a copy of the order sheet) ----------
+
+    const BIG_TICKET_CUTOFF = 1000;
+
+    // Parse CSV text into an array of row arrays (handles quotes, commas, newlines)
+    function parseCSV(text) {
+      const rows = [];
+      let row = [], field = '', inQuotes = false;
+      for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (inQuotes) {
+          if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+          else if (c === '"') inQuotes = false;
+          else field += c;
+        } else if (c === '"') inQuotes = true;
+        else if (c === ',') { row.push(field); field = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(field); rows.push(row); row = []; field = '';
+        } else field += c;
+      }
+      if (field !== '' || row.length) { row.push(field); rows.push(row); }
+      return rows.filter(r => r.some(v => v.trim() !== ''));
+    }
+
+    // "$1,234.56" -> 1234.56; anything that isn't a plain amount -> null
+    function parsePrice(s) {
+      const m = s.trim().match(/^\$?\s*([\d,]*\.?\d+)$/);
+      return m ? parseFloat(m[1].replace(/,/g, '')) : null;
+    }
+
+    // Vendor spellings vary in the sheet (Thorlabs/thorlabs/ThorLabs); group them by this key
+    const vendorKey = v => v.toLowerCase().replace(/[^a-z0-9]/g, '');
+
+    function el(tag, text, className) {
+      const e = document.createElement(tag);
+      if (text != null) e.textContent = text;
+      if (className) e.className = className;
+      return e;
+    }
+
+    // Part number cell: links to the vendor page when the sheet has a web link
+    function partCell(item) {
+      const td = el('td');
+      if (/^https?:\/\//i.test(item.link)) {
+        const a = el('a', item.part || 'Link');
+        a.href = item.link;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        td.appendChild(a);
+      } else {
+        td.textContent = item.part;
+      }
+      return td;
+    }
+
+    let items = [];
+
+    function renderInventory() {
+      const q = document.getElementById('search').value.trim().toLowerCase();
+      const vendor = document.getElementById('filter-vendor').value;
+      const project = document.getElementById('filter-project').value;
+
+      const shown = items.filter(it =>
+        (!vendor || it.vendorKey === vendor) &&
+        (!project || it.project === project) &&
+        (!q || [it.description, it.part, it.vendorName, it.project, it.who]
+          .some(v => v.toLowerCase().includes(q)))
+      );
+
+      const body = document.getElementById('inventory-body');
+      body.replaceChildren();
+      if (!shown.length) {
+        const tr = el('tr');
+        const td = el('td', 'No items match.', 'empty');
+        td.colSpan = 8;
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+      shown.forEach(it => {
+        const tr = el('tr');
+        tr.append(
+          el('td', it.description),
+          partCell(it),
+          el('td', it.vendorName),
+          el('td', it.project),
+          el('td', it.who),
+          el('td', it.qty, 'num'),
+          el('td', it.priceText, 'num'),
+          el('td', it.date)
+        );
+        body.appendChild(tr);
+      });
+      document.getElementById('inventory-count').textContent =
+        `Showing ${shown.length} of ${items.length} received items`;
+    }
+
+    function fillSelect(id, options) {
+      const select = document.getElementById(id);
+      options.forEach(([value, label]) => {
+        const o = el('option', label);
+        o.value = value;
+        select.appendChild(o);
+      });
+    }
+
+    function renderMembers() {
+      const container = document.getElementById('members-list');
+      const big = items.filter(it => it.price !== null && it.price > BIG_TICKET_CUTOFF);
+      const byPerson = new Map();
+      big.forEach(it => {
+        if (!byPerson.has(it.who)) byPerson.set(it.who, []);
+        byPerson.get(it.who).push(it);
+      });
+
+      [...byPerson.keys()].sort((a, b) => a.localeCompare(b)).forEach(person => {
+        container.appendChild(el('h3', person));
+        const wrap = el('div', null, 'table-wrap');
+        const table = el('table');
+        const head = el('tr');
+        ['Description', 'Part number', 'Vendor', 'Project'].forEach(h => head.appendChild(el('th', h)));
+        ['Qty', 'Price (ea.)'].forEach(h => head.appendChild(el('th', h, 'num')));
+        table.appendChild(el('thead')).appendChild(head);
+        const body = table.appendChild(el('tbody'));
+        byPerson.get(person)
+          .sort((a, b) => b.price - a.price)
+          .forEach(it => {
+            const tr = el('tr');
+            tr.append(
+              el('td', it.description),
+              partCell(it),
+              el('td', it.vendorName),
+              el('td', it.project),
+              el('td', it.qty, 'num'),
+              el('td', it.priceText, 'num')
+            );
+            body.appendChild(tr);
+          });
+        wrap.appendChild(table);
+        container.appendChild(wrap);
+      });
+    }
+
+    fetch('inventory.csv')
+      .then(r => {
+        if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+        return r.text();
+      })
+      .then(text => {
+        const [header, ...rows] = parseCSV(text);
+        const col = name => header.indexOf(name);
+        const C = {
+          who: col('Who Requested'), project: col('Project'), date: col('Date Requested'),
+          vendor: col('Vendor'), part: col('Part Number'), description: col('Description'),
+          link: col('Link'), price: col('Dollar Amount (ea.)'), qty: col('Quantity'),
+          received: col('Received')
+        };
+        const get = (r, i) => (r[i] || '').trim();
+
+        // Only received items count as inventory
+        items = rows
+          .filter(r => get(r, C.received).toUpperCase() === 'TRUE')
+          .map(r => ({
+            who: get(r, C.who),
+            project: get(r, C.project),
+            date: get(r, C.date),
+            vendorRaw: get(r, C.vendor),
+            vendorKey: vendorKey(get(r, C.vendor)),
+            part: get(r, C.part),
+            description: get(r, C.description),
+            link: get(r, C.link),
+            priceText: get(r, C.price),
+            price: parsePrice(get(r, C.price)),
+            qty: get(r, C.qty)
+          }));
+
+        // Show each vendor under its most common spelling
+        const spellings = new Map();
+        items.forEach(it => {
+          const counts = spellings.get(it.vendorKey) || new Map();
+          counts.set(it.vendorRaw, (counts.get(it.vendorRaw) || 0) + 1);
+          spellings.set(it.vendorKey, counts);
+        });
+        const vendorName = new Map();
+        spellings.forEach((counts, key) => {
+          vendorName.set(key, [...counts.entries()].sort((a, b) => b[1] - a[1])[0][0]);
+        });
+        items.forEach(it => { it.vendorName = vendorName.get(it.vendorKey); });
+
+        fillSelect('filter-vendor', [...vendorName.entries()]
+          .filter(([key]) => key)
+          .sort((a, b) => a[1].localeCompare(b[1], undefined, { sensitivity: 'base' })));
+        fillSelect('filter-project', [...new Set(items.map(it => it.project).filter(Boolean))]
+          .sort((a, b) => a.localeCompare(b))
+          .map(p => [p, p]));
+
+        ['search', 'filter-vendor', 'filter-project'].forEach(id =>
+          document.getElementById(id).addEventListener('input', renderInventory));
+
+        renderInventory();
+        renderMembers();
+      })
+      .catch(err => {
+        const msg = 'Could not load inventory.csv (' + err.message + ').';
+        document.getElementById('inventory-count').textContent = msg;
+        document.getElementById('members-list').textContent = msg;
+      });
   </script>
 </body>
 </html>
