@@ -8,20 +8,134 @@
     body {
       margin: 0;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
       background: #f5f6f8;
       color: #1d2330;
     }
+
+    /* Top bar with tabs */
+    header {
+      background: #ffffff;
+      border-bottom: 1px solid #dde1e7;
+      position: sticky;
+      top: 0;
+    }
+    nav[role="tablist"] {
+      display: flex;
+      gap: 0.25rem;
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 0 1rem;
+      overflow-x: auto;
+    }
+    nav button {
+      font: inherit;
+      font-size: 0.95rem;
+      background: none;
+      border: none;
+      border-bottom: 3px solid transparent;
+      padding: 0.9rem 1rem 0.75rem;
+      color: #5a6372;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    nav button:hover {
+      color: #1d2330;
+    }
+    nav button[aria-selected="true"] {
+      color: #1d2330;
+      font-weight: 600;
+      border-bottom-color: #2f6fed;
+    }
+    nav button:focus-visible {
+      outline: 2px solid #2f6fed;
+      outline-offset: -2px;
+    }
+
+    /* Tab panels */
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 2rem 1rem;
+    }
     h1 {
       font-size: 3rem;
       letter-spacing: 0.02em;
+      margin: 1rem 0;
+    }
+    h2 {
+      font-size: 1.75rem;
+      margin: 0 0 1rem;
     }
   </style>
 </head>
 <body>
-  <h1>QP3 Inventory</h1>
+  <header>
+    <nav role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-general" aria-controls="panel-general" aria-selected="true">General</button>
+      <button role="tab" id="tab-members" aria-controls="panel-members" aria-selected="false" tabindex="-1">Members</button>
+      <button role="tab" id="tab-filler1" aria-controls="panel-filler1" aria-selected="false" tabindex="-1">Filler 1</button>
+      <button role="tab" id="tab-filler2" aria-controls="panel-filler2" aria-selected="false" tabindex="-1">Filler 2</button>
+      <button role="tab" id="tab-filler3" aria-controls="panel-filler3" aria-selected="false" tabindex="-1">Filler 3</button>
+    </nav>
+  </header>
+
+  <main>
+    <section role="tabpanel" id="panel-general" aria-labelledby="tab-general">
+      <h1>QP3 Inventory</h1>
+    </section>
+
+    <section role="tabpanel" id="panel-members" aria-labelledby="tab-members" hidden>
+      <h2>Members</h2>
+      <p>Coming soon.</p>
+    </section>
+
+    <section role="tabpanel" id="panel-filler1" aria-labelledby="tab-filler1" hidden>
+      <h2>Filler 1</h2>
+      <p>Coming soon.</p>
+    </section>
+
+    <section role="tabpanel" id="panel-filler2" aria-labelledby="tab-filler2" hidden>
+      <h2>Filler 2</h2>
+      <p>Coming soon.</p>
+    </section>
+
+    <section role="tabpanel" id="panel-filler3" aria-labelledby="tab-filler3" hidden>
+      <h2>Filler 3</h2>
+      <p>Coming soon.</p>
+    </section>
+  </main>
+
+  <script>
+    const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+
+    function selectTab(tab, focus = false) {
+      tabs.forEach(t => {
+        const selected = t === tab;
+        t.setAttribute('aria-selected', selected);
+        t.tabIndex = selected ? 0 : -1;
+        document.getElementById(t.getAttribute('aria-controls')).hidden = !selected;
+      });
+      if (focus) tab.focus();
+      // Keep the URL in sync so refresh/back-links land on the same tab
+      history.replaceState(null, '', '#' + tab.id.replace('tab-', ''));
+    }
+
+    tabs.forEach((tab, i) => {
+      tab.addEventListener('click', () => selectTab(tab));
+      tab.addEventListener('keydown', e => {
+        let next = null;
+        if (e.key === 'ArrowRight') next = tabs[(i + 1) % tabs.length];
+        if (e.key === 'ArrowLeft') next = tabs[(i - 1 + tabs.length) % tabs.length];
+        if (e.key === 'Home') next = tabs[0];
+        if (e.key === 'End') next = tabs[tabs.length - 1];
+        if (next) { e.preventDefault(); selectTab(next, true); }
+      });
+    });
+
+    // Open the tab named in the URL hash (e.g. index.html#members)
+    const initial = document.getElementById('tab-' + location.hash.slice(1));
+    if (initial && tabs.includes(initial)) selectTab(initial);
+  </script>
 </body>
 </html>
